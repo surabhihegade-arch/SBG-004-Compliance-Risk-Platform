@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -594,13 +594,11 @@
       let totalPoints = 0;
       const gaps = [];
 
-      // Track per-domain stats
       const domainStats = {};
       uniqueDomains.forEach(d => {
         domainStats[d] = { earned: 0, max: 0, gaps: 0 };
       });
 
-      // Track framework alignment stats
       const fwStats = {
         "ISO/IEC 27001": { earned: 0, max: 0, count: 0 },
         "NIST CSF 2.0": { earned: 0, max: 0, count: 0 },
@@ -611,12 +609,10 @@
         const score = userAnswers[q.id] !== undefined ? userAnswers[q.id] : 0;
         totalPoints += score;
 
-        // Domain totals
         domainStats[q.domain].earned += score;
         domainStats[q.domain].max += 2;
         if (score < 2) domainStats[q.domain].gaps += 1;
 
-        // Framework totals
         if (q.framework.includes("ISO 27001")) {
           fwStats["ISO/IEC 27001"].earned += score;
           fwStats["ISO/IEC 27001"].max += 2;
@@ -657,7 +653,6 @@
       levelEl.textContent = overallMeta.label;
       levelEl.className = `value ${overallMeta.textClass}`;
 
-      // Render Framework Cards
       const fwGrid = document.getElementById("frameworkGrid");
       fwGrid.innerHTML = "";
       Object.entries(fwStats).forEach(([name, data]) => {
@@ -673,7 +668,6 @@
         fwGrid.appendChild(card);
       });
 
-      // Render 10-Domain Breakdown Table
       const tbody = document.getElementById("domainTableBody");
       tbody.innerHTML = "";
       uniqueDomains.forEach(domain => {
@@ -696,7 +690,6 @@
         tbody.appendChild(tr);
       });
 
-      // Render Gap List
       document.getElementById("gapCount").textContent = gaps.length;
       const gapListEl = document.getElementById("gapList");
       gapListEl.innerHTML = "";
