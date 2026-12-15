@@ -1,24 +1,12 @@
-# SBG-004-Compliance-Risk-Platform
-A web-based assessment tool built to evaluate an organisation's cybersecurity posture, identify compliance gaps against standard frameworks, and generate structured risk reports.
+## Live Demo
+Try the interactive 50-question prototype directly in your browser:  
+**[Launch SBG-004 Self-Assessment Platform](https://surabhihegade-arch.github.io/SBG-004-Compliance-Risk-Platform/prototype/)**
 
-## Objectives
-- Evaluate internal security controls using a domain-categorised questionnaire (50+ questions).
-- Map security controls to **ISO/IEC 27001**, **NIST CSF**, and **CIS Controls**.
-- Calculate domain-level and overall risk scores based on control implementation status.
-- Highlight missing controls (compliance gaps) and generate actionable assessment summaries.
-
-## Repository Structure
-- `/docs` - Framework research notes, compliance platform comparison, risk-scoring logic, and 7-day roadmap.
-- `/questionnaire` - Security assessment questions categorised by domain.
-- `/architecture` - System architecture and data flow diagrams.
-- `/prototype` - Source code for the initial interactive web prototype.
-
-## Day 1 Deliverables (14 Dec 2026)
-- [x] Repository setup and initial documentation
-- [ ] Research notes on ISO 27001, NIST CSF, and CIS Controls
-- [ ] Feature comparison of 3 existing compliance platforms
-- [ ] 50+ categorised cybersecurity assessment questions
-- [ ] Risk-scoring methodology
-- [ ] Initial system architecture diagram
-- [ ] Basic interactive assessment prototype
-- [ ] 7-day development roadmap
+## Progress Roadmap
+- [x] **Day 1:** Framework research (ISO 27001, NIST CSF 2.0, CIS Controls v8), competitor comparison, 50-question bank, scoring methodology, architecture diagram, and 10-domain baseline prototype.
+- [x] **Day 2:** Expanded UI to all 50 questions across 10 domains, added domain filtering, live completion progress bar, full 100-point scoring, and live GitHub Pages deployment.
+- [ ] **Day 3:** Domain-level score breakdown table and framework coverage summary.
+- [ ] **Day 4:** Actionable remediation recommendations mapped to each compliance gap.
+- [ ] **Day 5:** Visual dashboard with domain-wise charts and risk indicators.
+- [ ] **Day 6:** Browser `localStorage` auto-save/resume and printable PDF audit report export.
+- [ ] **Day 7:** End-to-end edge-case testing and final documentation polish.
