@@ -1,5 +1,4 @@
 ## Live Demo
-Try the interactive 50-question prototype directly in your browser:  
 **[Launch SBG-004 Self-Assessment Platform](https://surabhihegade-arch.github.io/SBG-004-Compliance-Risk-Platform/prototype/)**
 
 ## Progress Roadmap
