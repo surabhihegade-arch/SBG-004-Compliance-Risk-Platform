@@ -928,7 +928,7 @@
         : questions.filter(q => q.domain === selectedDomain);
 
       document.getElementById("visibleCount").textContent =
-        `Showing: ${filtered.length} question${filtered.length === 1 ? "" : "s"}`;
+        Showing: ${filtered.length} question${filtered.length === 1 ? "" : "s"};
 
       filtered.forEach(q => {
         const savedVal = userAnswers[q.id];
@@ -970,15 +970,15 @@
       const pct = Math.round((answeredCount / total) * 100);
 
       document.getElementById("progressText").textContent =
-        `Answered: ${answeredCount} / ${total} (${pct}%)`;
-      document.getElementById("progressFill").style.width = `${pct}%`;
+        Answered: ${answeredCount} / ${total} (${pct}%);
+      document.getElementById("progressFill").style.width = ${pct}%;
     }
 
     function calculateScore() {
       const answeredCount = Object.keys(userAnswers).length;
       if (answeredCount < questions.length) {
         const proceed = confirm(
-          `You have answered ${answeredCount} out of ${questions.length} questions. Unanswered questions will count as 0 points. Do you want to calculate anyway?`
+          You have answered ${answeredCount} out of ${questions.length} questions. Unanswered questions will count as 0 points. Do you want to calculate anyway?
         );
         if (!proceed) return;
       }
@@ -1039,13 +1039,13 @@
       const riskPct = 100 - compliancePct;
       const overallMeta = getRiskMeta(compliancePct);
 
-      document.getElementById("resPoints").textContent = `${totalPoints} / 100`;
-      document.getElementById("resCompliance").textContent = `${compliancePct}%`;
-      document.getElementById("resRisk").textContent = `${riskPct}%`;
+      document.getElementById("resPoints").textContent = ${totalPoints} / 100;
+      document.getElementById("resCompliance").textContent = ${compliancePct}%;
+      document.getElementById("resRisk").textContent = ${riskPct}%;
 
       const levelEl = document.getElementById("resLevel");
       levelEl.textContent = overallMeta.label;
-      levelEl.className = `value ${overallMeta.textClass}`;
+      levelEl.className = value ${overallMeta.textClass};
 
       const fwGrid = document.getElementById("frameworkGrid");
       fwGrid.innerHTML = "";
@@ -1146,7 +1146,7 @@
           },
           plugins: {
             legend: { display: false },
-            tooltip: { callbacks: { label: ctx => `${ctx.parsed.y}% Compliant` } }
+            tooltip: { callbacks: { label: ctx => ${ctx.parsed.y}% Compliant } }
           }
         }
       });
