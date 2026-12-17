@@ -326,12 +326,41 @@
     .pill-high { background: #ffedd5; color: var(--high); }
     .pill-crit { background: #fee2e2; color: var(--crit); }
 
+    /* Gap Filter Buttons & Remediation Cards */
+    .gap-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
     .gap-list {
       padding-left: 20px;
       margin: 10px 0 0;
     }
     .gap-list li {
-      margin-bottom: 8px;
+      margin-bottom: 14px;
       font-size: 0.93rem;
     }
     .tag-high {
@@ -341,6 +370,15 @@
     .tag-med {
       color: var(--med);
       font-weight: 700;
+    }
+    .remediation-box {
+      margin-top: 6px;
+      padding: 8px 12px;
+      background: #f1f5f9;
+      border-left: 3px solid var(--primary);
+      border-radius: 4px;
+      font-size: 0.89rem;
+      color: var(--text);
     }
   </style>
 </head>
@@ -429,8 +467,13 @@
         </table>
       </div>
 
-      <!-- Flagged Gaps -->
+      <!-- Flagged Gaps & Remediation -->
       <h3 class="section-title">Identified Compliance Gaps (<span id="gapCount">0</span>)</h3>
+      <div class="gap-filters" id="gapFilters">
+        <button type="button" class="filter-btn active" onclick="filterGaps('all', this)">All Gaps (<span id="countAll">0</span>)</button>
+        <button type="button" class="filter-btn" onclick="filterGaps('high', this)">High Priority (<span id="countHigh">0</span>)</button>
+        <button type="button" class="filter-btn" onclick="filterGaps('medium', this)">Medium Priority (<span id="countMed">0</span>)</button>
+      </div>
       <ul class="gap-list" id="gapList"></ul>
     </div>
   </div>
@@ -438,288 +481,40 @@
   <script>
     const questions = [
       // 1. Governance & Policies
-      { id: 1, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.1 | NIST GV.PO-01", text: "Does the organisation maintain a documented and management-approved Information Security Policy?" },
-      { id: 2, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.2 | NIST GV.RR-02", text: "Are cybersecurity roles and responsibilities clearly assigned to a designated owner or team?" },
-      { id: 3, domain: "1. Governance & Policies", framework: "ISO 27001 A.6.3 | CIS 14.1", text: "Do all employees complete cybersecurity awareness training upon onboarding and annually thereafter?" },
-      { id: 4, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.19 | NIST GV.SC-01", text: "Are third-party vendors and cloud service providers assessed for security risks before onboarding?" },
-      { id: 5, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.35 | NIST GV.OV-03", text: "Are internal security policies and controls reviewed at least once a year for compliance?" },
+      {
+        id: 1,
+        domain: "1. Governance & Policies",
+        framework: "ISO 27001 A.5.1 | NIST GV.PO-01",
+        text: "Does the organisation maintain a documented and management-approved Information Security Policy?",
+        remediation: "Draft a concise Information Security Policy covering scope, acceptable use, and compliance rules, get formal leadership sign-off, and share it in a central employee portal."
+      },
+      {
+        id: 2,
+        domain: "1. Governance & Policies",
+        framework: "ISO 27001 A.5.2 | NIST GV.RR-02",
+        text: "Are cybersecurity roles and responsibilities clearly assigned to a designated owner or team?",
+        remediation: "Designate a security owner (such as an IT lead or CISO) and document clear security responsibilities in job descriptions and an accountability matrix (RACI)."
+      },
+      {
+        id: 3,
+        domain: "1. Governance & Policies",
+        framework: "ISO 27001 A.6.3 | CIS 14.1",
+        text: "Do all employees complete cybersecurity awareness training upon onboarding and annually thereafter?",
+        remediation: "Enroll all staff in mandatory onboarding and annual refresher training covering phishing, password hygiene, and incident reporting, and track completion records."
+      },
+      {
+        id: 4,
+        domain: "1. Governance & Policies",
+        framework: "ISO 27001 A.5.19 | NIST GV.SC-01",
+        text: "Are third-party vendors and cloud service providers assessed for security risks before onboarding?",
+        remediation: "Create a vendor security questionnaire reviewing encryption, access controls, and certifications (e.g., SOC 2 or ISO 27001) before signing contracts."
+      },
+      {
+        id: 5,
+        domain: "1. Governance & Policies",
+        framework: "ISO 27001 A.5.35 | NIST GV.OV-03",
+        text: "Are internal security policies and controls reviewed at least once a year for compliance?",
+        remediation: "Schedule an annual policy review calendar event with management, update outdated procedures to reflect new threats or tools, and maintain version history."
+      },
 
       // 2. Asset Management
-      { id: 6, domain: "2. Asset Management", framework: "CIS 1.1 | NIST ID.AM-01", text: "Does IT maintain an up-to-date hardware inventory of all company laptops, desktops, servers, and mobile devices?" },
-      { id: 7, domain: "2. Asset Management", framework: "CIS 2.1 | NIST ID.AM-02", text: "Is an approved software inventory maintained, and is unauthorized software installation blocked?" },
-      { id: 8, domain: "2. Asset Management", framework: "ISO 27001 A.5.9 | CIS 1.2", text: "Is every hardware and software asset assigned to a specific business or technical owner?" },
-      { id: 9, domain: "2. Asset Management", framework: "ISO 27001 A.7.14 | CIS 3.5", text: "Are retired laptops, drives, and storage media securely wiped or physically destroyed before disposal?" },
-      { id: 10, domain: "2. Asset Management", framework: "CIS 1.4 | NIST ID.AM-03", text: "Are unmanaged or unknown personal devices prevented from accessing the internal corporate network?" },
-
-      // 3. Access Control
-      { id: 11, domain: "3. Access Control", framework: "CIS 6.3 | NIST PR.AA-03", text: "Is Multi-Factor Authentication (MFA) enforced for all email, VPN, cloud, and administrative accounts?" },
-      { id: 12, domain: "3. Access Control", framework: "CIS 5.2 | ISO 27001 A.5.17", text: "Does the organisation enforce strong password complexity or passphrase policies across all systems?" },
-      { id: 13, domain: "3. Access Control", framework: "CIS 5.4 | ISO 27001 A.8.2", text: "Are privileged administrator accounts separated from standard daily-use employee accounts?" },
-      { id: 14, domain: "3. Access Control", framework: "CIS 6.1 | NIST PR.AA-05", text: "Is user access granted strictly based on the Principle of Least Privilege (need-to-know basis)?" },
-      { id: 15, domain: "3. Access Control", framework: "CIS 5.3 | ISO 27001 A.5.18", text: "Are user accounts and access tokens revoked immediately when an employee or contractor leaves?" },
-
-      // 4. Network Security
-      { id: 16, domain: "4. Network Security", framework: "CIS 12.1 | NIST PR.IR-01", text: "Are perimeter firewalls deployed and configured to block all unnecessary inbound network traffic?" },
-      { id: 17, domain: "4. Network Security", framework: "CIS 12.2 | ISO 27001 A.8.22", text: "Is the internal corporate network segmented from guest Wi-Fi and untrusted network zones?" },
-      { id: 18, domain: "4. Network Security", framework: "CIS 12.6 | ISO 27001 A.8.20", text: "Do all office wireless networks use strong encryption (WPA2-Enterprise or WPA3)?" },
-      { id: 19, domain: "4. Network Security", framework: "CIS 6.4 | NIST PR.AA-03", text: "Is remote access to internal systems restricted to encrypted VPN or Zero-Trust channels with MFA?" },
-      { id: 20, domain: "4. Network Security", framework: "CIS 4.8 | ISO 27001 A.8.9", text: "Are default vendor passwords changed and insecure protocols (Telnet, HTTP, SMBv1) disabled on network devices?" },
-
-      // 5. Endpoint Protection
-      { id: 21, domain: "5. Endpoint Protection", framework: "CIS 10.1 | NIST PR.PS-05", text: "Is centrally managed Antivirus or Endpoint Detection and Response (EDR) active on all endpoints?" },
-      { id: 22, domain: "5. Endpoint Protection", framework: "CIS 10.2 | ISO 27001 A.8.7", text: "Are anti-malware signatures and behavioral detection engines updated automatically every day?" },
-      { id: 23, domain: "5. Endpoint Protection", framework: "CIS 4.3 | ISO 27001 A.8.1", text: "Do all workstations and laptops automatically lock their screens after 5–10 minutes of inactivity?" },
-      { id: 24, domain: "5. Endpoint Protection", framework: "CIS 10.3 | ISO 27001 A.8.1", text: "Is autorun disabled and usage of unauthorized removable USB storage drives restricted?" },
-      { id: 25, domain: "5. Endpoint Protection", framework: "CIS 4.4 | NIST PR.IR-01", text: "Are host-based firewalls enabled on all company laptops, workstations, and servers?" },
-
-      // 6. Data Protection
-      { id: 26, domain: "6. Data Protection", framework: "CIS 3.1 | ISO 27001 A.5.12", text: "Has the organisation identified and classified sensitive data (PII, financial, intellectual property)?" },
-      { id: 27, domain: "6. Data Protection", framework: "CIS 3.6 | NIST PR.DS-01", text: "Is full-disk encryption (such as BitLocker or FileVault) enabled on all company laptops?" },
-      { id: 28, domain: "6. Data Protection", framework: "CIS 3.10 | NIST PR.DS-02", text: "Is sensitive data encrypted in transit using TLS 1.2/1.3 (HTTPS) across external and internal channels?" },
-      { id: 29, domain: "6. Data Protection", framework: "ISO 27001 A.5.14 | CIS 3.3", text: "Are secure file-sharing controls enforced to prevent unauthorized public links to confidential files?" },
-      { id: 30, domain: "6. Data Protection", framework: "CIS 3.4 | ISO 27001 A.8.10", text: "Is data retention enforced so sensitive records are deleted once no longer legally or operationally needed?" },
-
-      // 7. Vulnerability & Patch Management
-      { id: 31, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.3 | NIST PR.PS-02", text: "Are automated operating system updates enabled across all workstations and servers?" },
-      { id: 32, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.4 | ISO 27001 A.8.8", text: "Are third-party applications and web browsers patched automatically or on a scheduled monthly cycle?" },
-      { id: 33, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.1 | NIST ID.RA-01", text: "Are critical and high-severity security patches applied within 7 to 14 days of release?" },
-      { id: 34, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.5 | ISO 27001 A.8.8", text: "Are periodic vulnerability scans performed on internal and external systems to detect weaknesses?" },
-      { id: 35, domain: "7. Vulnerability & Patch Management", framework: "CIS 2.2 | NIST PR.PS-02", text: "Is end-of-life or vendor-unsupported software removed or isolated from the production network?" },
-
-      // 8. Logging & Monitoring
-      { id: 36, domain: "8. Logging & Monitoring", framework: "CIS 8.2 | NIST DE.CM-01", text: "Are authentication, firewall, and critical system security logs enabled across all key assets?" },
-      { id: 37, domain: "8. Logging & Monitoring", framework: "CIS 8.4 | ISO 27001 A.8.17", text: "Are system clocks synchronized across all servers and network devices using Network Time Protocol (NTP)?" },
-      { id: 38, domain: "8. Logging & Monitoring", framework: "CIS 8.9 | ISO 27001 A.8.15", text: "Are security logs collected centrally and retained for at least 90 days for investigation?" },
-      { id: 39, domain: "8. Logging & Monitoring", framework: "CIS 8.11 | NIST DE.AE-02", text: "Does IT or security personnel review security logs and alerts regularly for suspicious activity?" },
-      { id: 40, domain: "8. Logging & Monitoring", framework: "CIS 8.5 | ISO 27001 A.8.15", text: "Are log files protected against unauthorized modification or deletion by regular users?" },
-
-      // 9. Backup & Disaster Recovery
-      { id: 41, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.2 | NIST PR.DS-11", text: "Are automated backups configured to run daily for all critical business data and servers?" },
-      { id: 42, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.4 | ISO 27001 A.8.13", text: "Is at least one backup copy stored offline, immutable, or physically isolated to protect against ransomware?" },
-      { id: 43, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.3 | NIST PR.DS-11", text: "Are backup files encrypted both during transfer and at rest in storage?" },
-      { id: 44, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.5 | ISO 27001 A.8.13", text: "Are backup restoration tests performed at least quarterly to verify data integrity?" },
-      { id: 45, domain: "9. Backup & Disaster Recovery", framework: "ISO 27001 A.5.30 | NIST RC.RP-01", text: "Does the organisation maintain a documented Disaster Recovery / Business Continuity Plan with defined RTO/RPO?" },
-
-      // 10. Incident Response
-      { id: 46, domain: "10. Incident Response", framework: "CIS 17.1 | NIST RS.MA-01", text: "Does the organisation have a written Incident Response Plan defining steps for containment and recovery?" },
-      { id: 47, domain: "10. Incident Response", framework: "CIS 17.2 | ISO 27001 A.5.24", text: "Is an up-to-date emergency contact list maintained for internal responders, legal, and external authorities?" },
-      { id: 48, domain: "10. Incident Response", framework: "CIS 17.3 | ISO 27001 A.6.8", text: "Do employees have a clear, simple channel to immediately report suspicious emails or security incidents?" },
-      { id: 49, domain: "10. Incident Response", framework: "CIS 17.7 | NIST RS.MA-05", text: "Are tabletop exercises or incident simulations conducted at least annually to test team readiness?" },
-      { id: 50, domain: "10. Incident Response", framework: "CIS 17.8 | NIST RC.IM-01", text: "Are post-incident reviews conducted after security events to update controls and prevent recurrence?" }
-    ];
-
-    const userAnswers = {};
-    const domainSelect = document.getElementById("domainFilter");
-    const uniqueDomains = [...new Set(questions.map(q => q.domain))];
-
-    uniqueDomains.forEach(domain => {
-      const opt = document.createElement("option");
-      opt.value = domain;
-      opt.textContent = domain;
-      domainSelect.appendChild(opt);
-    });
-
-    function getRiskMeta(pct) {
-      if (pct >= 80) return { label: "Low Risk", textClass: "risk-low", pillClass: "pill-low", barColor: "#15803d" };
-      if (pct >= 60) return { label: "Medium Risk", textClass: "risk-med", pillClass: "pill-med", barColor: "#b45309" };
-      if (pct >= 40) return { label: "High Risk", textClass: "risk-high", pillClass: "pill-high", barColor: "#c2410c" };
-      return { label: "Critical Risk", textClass: "risk-crit", pillClass: "pill-crit", barColor: "#b91c1c" };
-    }
-
-    function renderQuestions() {
-      const selectedDomain = domainSelect.value;
-      const container = document.getElementById("questionsContainer");
-      container.innerHTML = "";
-
-      const filtered = selectedDomain === "ALL"
-        ? questions
-        : questions.filter(q => q.domain === selectedDomain);
-
-      document.getElementById("visibleCount").textContent =
-        `Showing: ${filtered.length} question${filtered.length === 1 ? "" : "s"}`;
-
-      filtered.forEach(q => {
-        const savedVal = userAnswers[q.id];
-        const card = document.createElement("div");
-        card.className = "question-card";
-        card.innerHTML = `
-          <div class="meta-row">
-            <span class="badge-domain">${q.domain}</span>
-            <span class="badge-framework">${q.framework}</span>
-          </div>
-          <div class="question-text">Q${q.id}. ${q.text}</div>
-          <div class="options">
-            <label class="option-label">
-              <input type="radio" name="q_${q.id}" value="2" ${savedVal === 2 ? "checked" : ""} onchange="recordAnswer(${q.id}, 2)" />
-              <span>Yes (2 pts)</span>
-            </label>
-            <label class="option-label">
-              <input type="radio" name="q_${q.id}" value="1" ${savedVal === 1 ? "checked" : ""} onchange="recordAnswer(${q.id}, 1)" />
-              <span>Partial (1 pt)</span>
-            </label>
-            <label class="option-label">
-              <input type="radio" name="q_${q.id}" value="0" ${savedVal === 0 ? "checked" : ""} onchange="recordAnswer(${q.id}, 0)" />
-              <span>No (0 pts)</span>
-            </label>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function recordAnswer(id, value) {
-      userAnswers[id] = value;
-      updateProgress();
-    }
-
-    function updateProgress() {
-      const answeredCount = Object.keys(userAnswers).length;
-      const total = questions.length;
-      const pct = Math.round((answeredCount / total) * 100);
-
-      document.getElementById("progressText").textContent =
-        `Answered: ${answeredCount} / ${total} (${pct}%)`;
-      document.getElementById("progressFill").style.width = `${pct}%`;
-    }
-
-    function calculateScore() {
-      const answeredCount = Object.keys(userAnswers).length;
-      if (answeredCount < questions.length) {
-        const proceed = confirm(
-          `You have answered ${answeredCount} out of ${questions.length} questions. Unanswered questions will count as 0 points. Do you want to calculate anyway?`
-        );
-        if (!proceed) return;
-      }
-
-      let totalPoints = 0;
-      const gaps = [];
-
-      const domainStats = {};
-      uniqueDomains.forEach(d => {
-        domainStats[d] = { earned: 0, max: 0, gaps: 0 };
-      });
-
-      const fwStats = {
-        "ISO/IEC 27001": { earned: 0, max: 0, count: 0 },
-        "NIST CSF 2.0": { earned: 0, max: 0, count: 0 },
-        "CIS Controls v8": { earned: 0, max: 0, count: 0 }
-      };
-
-      questions.forEach(q => {
-        const score = userAnswers[q.id] !== undefined ? userAnswers[q.id] : 0;
-        totalPoints += score;
-
-        domainStats[q.domain].earned += score;
-        domainStats[q.domain].max += 2;
-        if (score < 2) domainStats[q.domain].gaps += 1;
-
-        if (q.framework.includes("ISO 27001")) {
-          fwStats["ISO/IEC 27001"].earned += score;
-          fwStats["ISO/IEC 27001"].max += 2;
-          fwStats["ISO/IEC 27001"].count += 1;
-        }
-        if (q.framework.includes("NIST")) {
-          fwStats["NIST CSF 2.0"].earned += score;
-          fwStats["NIST CSF 2.0"].max += 2;
-          fwStats["NIST CSF 2.0"].count += 1;
-        }
-        if (q.framework.includes("CIS")) {
-          fwStats["CIS Controls v8"].earned += score;
-          fwStats["CIS Controls v8"].max += 2;
-          fwStats["CIS Controls v8"].count += 1;
-        }
-
-        if (score < 2) {
-          gaps.push({
-            id: q.id,
-            domain: q.domain,
-            text: q.text,
-            framework: q.framework,
-            status: score === 0 ? "Missing (No)" : "Incomplete (Partial)",
-            priority: score === 0 ? "High" : "Medium"
-          });
-        }
-      });
-
-      const compliancePct = totalPoints;
-      const riskPct = 100 - compliancePct;
-      const overallMeta = getRiskMeta(compliancePct);
-
-      document.getElementById("resPoints").textContent = `${totalPoints} / 100`;
-      document.getElementById("resCompliance").textContent = `${compliancePct}%`;
-      document.getElementById("resRisk").textContent = `${riskPct}%`;
-
-      const levelEl = document.getElementById("resLevel");
-      levelEl.textContent = overallMeta.label;
-      levelEl.className = `value ${overallMeta.textClass}`;
-
-      const fwGrid = document.getElementById("frameworkGrid");
-      fwGrid.innerHTML = "";
-      Object.entries(fwStats).forEach(([name, data]) => {
-        const fwPct = data.max > 0 ? Math.round((data.earned / data.max) * 100) : 0;
-        const meta = getRiskMeta(fwPct);
-        const card = document.createElement("div");
-        card.className = "metric-card";
-        card.innerHTML = `
-          <div class="label">${name}</div>
-          <div class="value ${meta.textClass}">${fwPct}%</div>
-          <div class="sub">${data.earned} / ${data.max} pts (${data.count} controls)</div>
-        `;
-        fwGrid.appendChild(card);
-      });
-
-      const tbody = document.getElementById("domainTableBody");
-      tbody.innerHTML = "";
-      uniqueDomains.forEach(domain => {
-        const d = domainStats[domain];
-        const dPct = Math.round((d.earned / d.max) * 100);
-        const meta = getRiskMeta(dPct);
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${domain}</strong></td>
-          <td>${d.earned} / ${d.max}</td>
-          <td>
-            <div class="mini-bar-bg">
-              <div class="mini-bar-fill" style="width:${dPct}%; background:${meta.barColor};"></div>
-            </div>
-            <strong>${dPct}%</strong>
-          </td>
-          <td><span class="pill ${meta.pillClass}">${meta.label}</span></td>
-          <td>${d.gaps} gap${d.gaps === 1 ? "" : "s"}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("gapCount").textContent = gaps.length;
-      const gapListEl = document.getElementById("gapList");
-      gapListEl.innerHTML = "";
-
-      if (gaps.length === 0) {
-        gapListEl.innerHTML = "<li>No compliance gaps detected. All 50 controls are fully implemented.</li>";
-      } else {
-        gaps.forEach(g => {
-          const li = document.createElement("li");
-          const tagClass = g.priority === "High" ? "tag-high" : "tag-med";
-          li.innerHTML = `<span class="${tagClass}">[${g.priority} Priority — ${g.status}]</span> <strong>Q${g.id} (${g.domain}):</strong> ${g.text} <em>(${g.framework})</em>`;
-          gapListEl.appendChild(li);
-        });
-      }
-
-      const resultsBox = document.getElementById("results");
-      resultsBox.style.display = "block";
-      resultsBox.scrollIntoView({ behavior: "smooth" });
-    }
-
-    function resetAssessment() {
-      for (const key in userAnswers) delete userAnswers[key];
-      domainSelect.value = "ALL";
-      document.getElementById("results").style.display = "none";
-      updateProgress();
-      renderQuestions();
-    }
-
-    renderQuestions();
-    updateProgress();
-  </script>
-</body>
-</html>
