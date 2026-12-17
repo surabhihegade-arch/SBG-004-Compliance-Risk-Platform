@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SBG-004 | Cybersecurity Compliance & Risk Self-Assessment</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --primary: #1d4ed8;
@@ -272,6 +273,34 @@
     .risk-high { color: var(--high); }
     .risk-crit { color: var(--crit); }
 
+    /* Visual Dashboard Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin: 14px 0 22px;
+    }
+
+    .chart-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .chart-card h4 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
     /* Domain Breakdown Table */
     .table-wrap {
       overflow-x: auto;
@@ -443,6 +472,23 @@
         <div class="metric-card">
           <div class="label">Risk Classification</div>
           <div class="value" id="resLevel">Critical Risk</div>
+        </div>
+      </div>
+
+      <!-- Visual Dashboard Charts -->
+      <h3 class="section-title">Visual Risk &amp; Compliance Dashboard</h3>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h4>Compliance Score by Domain (%)</h4>
+          <div class="chart-wrapper">
+            <canvas id="domainBarChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h4>Overall Compliance vs. Risk</h4>
+          <div class="chart-wrapper">
+            <canvas id="riskDoughnutChart"></canvas>
+          </div>
         </div>
       </div>
 
@@ -855,6 +901,9 @@
     const domainSelect = document.getElementById("domainFilter");
     const uniqueDomains = [...new Set(questions.map(q => q.domain))];
 
+    let domainChartInstance = null;
+    let riskChartInstance = null;
+
     uniqueDomains.forEach(domain => {
       const opt = document.createElement("option");
       opt.value = domain;
@@ -1070,6 +1119,60 @@
 
       const resultsBox = document.getElementById("results");
       resultsBox.style.display = "block";
+
+      // Render Domain Compliance Bar Chart
+      const domainLabels = uniqueDomains.map(d => d.replace(/^\d+\.\s*/, ""));
+      const domainScores = uniqueDomains.map(d => Math.round((domainStats[d].earned / domainStats[d].max) * 100));
+      const domainColors = domainScores.map(pct => getRiskMeta(pct).barColor);
+
+      if (domainChartInstance) domainChartInstance.destroy();
+      domainChartInstance = new Chart(document.getElementById("domainBarChart"), {
+        type: "bar",
+        data: {
+          labels: domainLabels,
+          datasets: [{
+            label: "Compliance %",
+            data: domainScores,
+            backgroundColor: domainColors,
+            borderRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } },
+            x: { ticks: { font: { size: 10 } } }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => `${ctx.parsed.y}% Compliant` } }
+          }
+        }
+      });
+
+      // Render Overall Compliance vs Risk Doughnut Chart
+      if (riskChartInstance) riskChartInstance.destroy();
+      riskChartInstance = new Chart(document.getElementById("riskDoughnutChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Compliance Score (%)", "Remaining Risk (%)"],
+          datasets: [{
+            data: [compliancePct, riskPct],
+            backgroundColor: [overallMeta.barColor, "#e2e8f0"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "65%",
+          plugins: {
+            legend: { position: "bottom" }
+          }
+        }
+      });
+
       resultsBox.scrollIntoView({ behavior: "smooth" });
     }
 
