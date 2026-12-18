@@ -75,6 +75,13 @@
       margin-bottom: 8px;
     }
 
+    .save-status {
+      font-size: 0.78rem;
+      color: var(--low);
+      font-weight: 600;
+      margin-left: 10px;
+    }
+
     .progress-track {
       width: 100%;
       height: 10px;
@@ -135,6 +142,12 @@
       color: var(--text);
     }
     .btn-secondary:hover { background: #cbd5e1; }
+
+    .btn-print {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .btn-print:hover { background: #1e293b; }
 
     /* Question Cards */
     .question-card {
@@ -227,6 +240,21 @@
       margin-top: 22px;
     }
 
+    .results-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .report-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
     .section-title {
       margin: 24px 0 12px;
       font-size: 1.12rem;
@@ -286,6 +314,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 16px;
+      break-inside: avoid;
     }
 
     .chart-card h4 {
@@ -374,9 +403,7 @@
       cursor: pointer;
     }
 
-    .filter-btn:hover {
-      background: #e2e8f0;
-    }
+    .filter-btn:hover { background: #e2e8f0; }
 
     .filter-btn.active {
       background: var(--primary);
@@ -391,15 +418,10 @@
     .gap-list li {
       margin-bottom: 14px;
       font-size: 0.93rem;
+      break-inside: avoid;
     }
-    .tag-high {
-      color: var(--crit);
-      font-weight: 700;
-    }
-    .tag-med {
-      color: var(--med);
-      font-weight: 700;
-    }
+    .tag-high { color: var(--crit); font-weight: 700; }
+    .tag-med { color: var(--med); font-weight: 700; }
     .remediation-box {
       margin-top: 6px;
       padding: 8px 12px;
@@ -408,6 +430,42 @@
       border-radius: 4px;
       font-size: 0.89rem;
       color: var(--text);
+    }
+
+    /* Clean Print / PDF Export Styles */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .sticky-bar,
+      #questionsContainer,
+      .submit-box,
+      .gap-filters,
+      .no-print {
+        display: none !important;
+      }
+      header, #results {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+      }
+      header {
+        margin-bottom: 16px;
+        border-bottom: 2px solid var(--primary-dark);
+        padding-bottom: 10px;
+      }
+      #results {
+        display: block !important;
+      }
+      .chart-wrapper {
+        height: 220px;
+      }
+      .mini-bar-bg, .remediation-box, .pill, .metric-card, .chart-card {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
     }
   </style>
 </head>
@@ -421,7 +479,10 @@
     <!-- Sticky Progress & Filter Controls -->
     <div class="sticky-bar">
       <div class="progress-header">
-        <span id="progressText">Answered: 0 / 50 (0%)</span>
+        <div>
+          <span id="progressText">Answered: 0 / 50 (0%)</span>
+          <span class="save-status" id="saveStatus"></span>
+        </div>
         <span id="visibleCount">Showing: 50 questions</span>
       </div>
       <div class="progress-track">
@@ -453,7 +514,11 @@
 
     <!-- Results Dashboard -->
     <div id="results">
-      <h2 style="margin-top:0;">Assessment Results Summary</h2>
+      <div class="results-header">
+        <h2 style="margin:0;">Assessment Results Summary</h2>
+        <button type="button" class="btn-print no-print" onclick="printReport()">Print / Save as PDF</button>
+      </div>
+      <div class="report-meta" id="reportTimestamp"></div>
 
       <!-- Overall Metrics -->
       <div class="score-grid">
@@ -525,379 +590,89 @@
   </div>
 
   <script>
+    const STORAGE_KEY = "sbg004_assessment_answers_v1";
+
     const questions = [
       // 1. Governance & Policies
-      {
-        id: 1,
-        domain: "1. Governance & Policies",
-        framework: "ISO 27001 A.5.1 | NIST GV.PO-01",
-        text: "Does the organisation maintain a documented and management-approved Information Security Policy?",
-        remediation: "Draft a concise Information Security Policy covering scope, acceptable use, and compliance rules, get formal leadership sign-off, and share it in a central employee portal."
-      },
-      {
-        id: 2,
-        domain: "1. Governance & Policies",
-        framework: "ISO 27001 A.5.2 | NIST GV.RR-02",
-        text: "Are cybersecurity roles and responsibilities clearly assigned to a designated owner or team?",
-        remediation: "Designate a security owner (such as an IT lead or CISO) and document clear security responsibilities in job descriptions and an accountability matrix (RACI)."
-      },
-      {
-        id: 3,
-        domain: "1. Governance & Policies",
-        framework: "ISO 27001 A.6.3 | CIS 14.1",
-        text: "Do all employees complete cybersecurity awareness training upon onboarding and annually thereafter?",
-        remediation: "Enroll all staff in mandatory onboarding and annual refresher training covering phishing, password hygiene, and incident reporting, and track completion records."
-      },
-      {
-        id: 4,
-        domain: "1. Governance & Policies",
-        framework: "ISO 27001 A.5.19 | NIST GV.SC-01",
-        text: "Are third-party vendors and cloud service providers assessed for security risks before onboarding?",
-        remediation: "Create a vendor security questionnaire reviewing encryption, access controls, and certifications (e.g., SOC 2 or ISO 27001) before signing contracts."
-      },
-      {
-        id: 5,
-        domain: "1. Governance & Policies",
-        framework: "ISO 27001 A.5.35 | NIST GV.OV-03",
-        text: "Are internal security policies and controls reviewed at least once a year for compliance?",
-        remediation: "Schedule an annual policy review calendar event with management, update outdated procedures to reflect new threats or tools, and maintain version history."
-      },
+      { id: 1, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.1 | NIST GV.PO-01", text: "Does the organisation maintain a documented and management-approved Information Security Policy?", remediation: "Draft a concise Information Security Policy covering scope, acceptable use, and compliance rules, get formal leadership sign-off, and share it in a central employee portal." },
+      { id: 2, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.2 | NIST GV.RR-02", text: "Are cybersecurity roles and responsibilities clearly assigned to a designated owner or team?", remediation: "Designate a security owner (such as an IT lead or CISO) and document clear security responsibilities in job descriptions and an accountability matrix (RACI)." },
+      { id: 3, domain: "1. Governance & Policies", framework: "ISO 27001 A.6.3 | CIS 14.1", text: "Do all employees complete cybersecurity awareness training upon onboarding and annually thereafter?", remediation: "Enroll all staff in mandatory onboarding and annual refresher training covering phishing, password hygiene, and incident reporting, and track completion records." },
+      { id: 4, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.19 | NIST GV.SC-01", text: "Are third-party vendors and cloud service providers assessed for security risks before onboarding?", remediation: "Create a vendor security questionnaire reviewing encryption, access controls, and certifications (e.g., SOC 2 or ISO 27001) before signing contracts." },
+      { id: 5, domain: "1. Governance & Policies", framework: "ISO 27001 A.5.35 | NIST GV.OV-03", text: "Are internal security policies and controls reviewed at least once a year for compliance?", remediation: "Schedule an annual policy review calendar event with management, update outdated procedures to reflect new threats or tools, and maintain version history." },
 
       // 2. Asset Management
-      {
-        id: 6,
-        domain: "2. Asset Management",
-        framework: "CIS 1.1 | NIST ID.AM-01",
-        text: "Does IT maintain an up-to-date hardware inventory of all company laptops, desktops, servers, and mobile devices?",
-        remediation: "Build and maintain a central hardware inventory (spreadsheet or ITAM/MDM tool) capturing device ID, serial number, owner, OS, and location."
-      },
-      {
-        id: 7,
-        domain: "2. Asset Management",
-        framework: "CIS 2.1 | NIST ID.AM-02",
-        text: "Is an approved software inventory maintained, and is unauthorized software installation blocked?",
-        remediation: "Document an approved software list, remove standard-user local admin rights to block unauthorized installs, and audit installed apps quarterly."
-      },
-      {
-        id: 8,
-        domain: "2. Asset Management",
-        framework: "ISO 27001 A.5.9 | CIS 1.2",
-        text: "Is every hardware and software asset assigned to a specific business or technical owner?",
-        remediation: "Add an 'Asset Owner' column to your hardware and software registries and verify ownership during onboarding, transfers, and offboarding."
-      },
-      {
-        id: 9,
-        domain: "2. Asset Management",
-        framework: "ISO 27001 A.7.14 | CIS 3.5",
-        text: "Are retired laptops, drives, and storage media securely wiped or physically destroyed before disposal?",
-        remediation: "Apply certified data erasure (e.g., NIST 800-88 compliant wipe) or physical shredding to decommissioned drives and keep a disposal certificate log."
-      },
-      {
-        id: 10,
-        domain: "2. Asset Management",
-        framework: "CIS 1.4 | NIST ID.AM-03",
-        text: "Are unmanaged or unknown personal devices prevented from accessing the internal corporate network?",
-        remediation: "Enforce Network Access Control (802.1X) or device certificate checks so only company-approved, managed endpoints can join the internal LAN or Wi-Fi."
-      },
+      { id: 6, domain: "2. Asset Management", framework: "CIS 1.1 | NIST ID.AM-01", text: "Does IT maintain an up-to-date hardware inventory of all company laptops, desktops, servers, and mobile devices?", remediation: "Build and maintain a central hardware inventory (spreadsheet or ITAM/MDM tool) capturing device ID, serial number, owner, OS, and location." },
+      { id: 7, domain: "2. Asset Management", framework: "CIS 2.1 | NIST ID.AM-02", text: "Is an approved software inventory maintained, and is unauthorized software installation blocked?", remediation: "Document an approved software list, remove standard-user local admin rights to block unauthorized installs, and audit installed apps quarterly." },
+      { id: 8, domain: "2. Asset Management", framework: "ISO 27001 A.5.9 | CIS 1.2", text: "Is every hardware and software asset assigned to a specific business or technical owner?", remediation: "Add an 'Asset Owner' column to your hardware and software registries and verify ownership during onboarding, transfers, and offboarding." },
+      { id: 9, domain: "2. Asset Management", framework: "ISO 27001 A.7.14 | CIS 3.5", text: "Are retired laptops, drives, and storage media securely wiped or physically destroyed before disposal?", remediation: "Apply certified data erasure (e.g., NIST 800-88 compliant wipe) or physical shredding to decommissioned drives and keep a disposal certificate log." },
+      { id: 10, domain: "2. Asset Management", framework: "CIS 1.4 | NIST ID.AM-03", text: "Are unmanaged or unknown personal devices prevented from accessing the internal corporate network?", remediation: "Enforce Network Access Control (802.1X) or device certificate checks so only company-approved, managed endpoints can join the internal LAN or Wi-Fi." },
 
       // 3. Access Control
-      {
-        id: 11,
-        domain: "3. Access Control",
-        framework: "CIS 6.3 | NIST PR.AA-03",
-        text: "Is Multi-Factor Authentication (MFA) enforced for all email, VPN, cloud, and administrative accounts?",
-        remediation: "Enable mandatory MFA (preferably authenticator app or hardware security key over SMS) across email, VPN, cloud portals, and admin dashboards."
-      },
-      {
-        id: 12,
-        domain: "3. Access Control",
-        framework: "CIS 5.2 | ISO 27001 A.5.17",
-        text: "Does the organisation enforce strong password complexity or passphrase policies across all systems?",
-        remediation: "Require minimum 12–14 character passwords/passphrases, block known breached passwords, and deploy a company-approved password manager."
-      },
-      {
-        id: 13,
-        domain: "3. Access Control",
-        framework: "CIS 5.4 | ISO 27001 A.8.2",
-        text: "Are privileged administrator accounts separated from standard daily-use employee accounts?",
-        remediation: "Issue dedicated, non-email admin accounts strictly for administrative tasks while using standard unprivileged accounts for daily email and browsing."
-      },
-      {
-        id: 14,
-        domain: "3. Access Control",
-        framework: "CIS 6.1 | NIST PR.AA-05",
-        text: "Is user access granted strictly based on the Principle of Least Privilege (need-to-know basis)?",
-        remediation: "Assign role-based access control (RBAC) permissions matching job duties and run quarterly access reviews to strip unnecessary privileges."
-      },
-      {
-        id: 15,
-        domain: "3. Access Control",
-        framework: "CIS 5.3 | ISO 27001 A.5.18",
-        text: "Are user accounts and access tokens revoked immediately when an employee or contractor leaves?",
-        remediation: "Integrate HR offboarding with IT via a mandatory checklist to disable AD/SSO accounts, revoke VPN/API tokens, and recover devices on the final working day."
-      },
+      { id: 11, domain: "3. Access Control", framework: "CIS 6.3 | NIST PR.AA-03", text: "Is Multi-Factor Authentication (MFA) enforced for all email, VPN, cloud, and administrative accounts?", remediation: "Enable mandatory MFA (preferably authenticator app or hardware security key over SMS) across email, VPN, cloud portals, and admin dashboards." },
+      { id: 12, domain: "3. Access Control", framework: "CIS 5.2 | ISO 27001 A.5.17", text: "Does the organisation enforce strong password complexity or passphrase policies across all systems?", remediation: "Require minimum 12–14 character passwords/passphrases, block known breached passwords, and deploy a company-approved password manager." },
+      { id: 13, domain: "3. Access Control", framework: "CIS 5.4 | ISO 27001 A.8.2", text: "Are privileged administrator accounts separated from standard daily-use employee accounts?", remediation: "Issue dedicated, non-email admin accounts strictly for administrative tasks while using standard unprivileged accounts for daily email and browsing." },
+      { id: 14, domain: "3. Access Control", framework: "CIS 6.1 | NIST PR.AA-05", text: "Is user access granted strictly based on the Principle of Least Privilege (need-to-know basis)?", remediation: "Assign role-based access control (RBAC) permissions matching job duties and run quarterly access reviews to strip unnecessary privileges." },
+      { id: 15, domain: "3. Access Control", framework: "CIS 5.3 | ISO 27001 A.5.18", text: "Are user accounts and access tokens revoked immediately when an employee or contractor leaves?", remediation: "Integrate HR offboarding with IT via a mandatory checklist to disable AD/SSO accounts, revoke VPN/API tokens, and recover devices on the final working day." },
 
       // 4. Network Security
-      {
-        id: 16,
-        domain: "4. Network Security",
-        framework: "CIS 12.1 | NIST PR.IR-01",
-        text: "Are perimeter firewalls deployed and configured to block all unnecessary inbound network traffic?",
-        remediation: "Apply a default-deny inbound firewall policy, close unused open ports, and review firewall rules every quarter with business justification."
-      },
-      {
-        id: 17,
-        domain: "4. Network Security",
-        framework: "CIS 12.2 | ISO 27001 A.8.22",
-        text: "Is the internal corporate network segmented from guest Wi-Fi and untrusted network zones?",
-        remediation: "Create separate VLANs for corporate devices, guest Wi-Fi, servers, and IoT gear, using firewall ACLs to block lateral traffic from guest/IoT zones."
-      },
-      {
-        id: 18,
-        domain: "4. Network Security",
-        framework: "CIS 12.6 | ISO 27001 A.8.20",
-        text: "Do all office wireless networks use strong encryption (WPA2-Enterprise or WPA3)?",
-        remediation: "Upgrade wireless access points to WPA3 or WPA2-Enterprise (AES with RADIUS authentication) and disable legacy WEP/TKIP/WPS settings."
-      },
-      {
-        id: 19,
-        domain: "4. Network Security",
-        framework: "CIS 6.4 | NIST PR.AA-03",
-        text: "Is remote access to internal systems restricted to encrypted VPN or Zero-Trust channels with MFA?",
-        remediation: "Disable direct internet exposure of RDP/SSH ports and route all remote staff access through an encrypted VPN or Zero-Trust proxy protected by MFA."
-      },
-      {
-        id: 20,
-        domain: "4. Network Security",
-        framework: "CIS 4.8 | ISO 27001 A.8.9",
-        text: "Are default vendor passwords changed and insecure protocols (Telnet, HTTP, SMBv1) disabled on network devices?",
-        remediation: "Change all factory default router/switch credentials immediately, disable Telnet, HTTP management, and SMBv1, and enforce SSH/HTTPS only."
-      },
+      { id: 16, domain: "4. Network Security", framework: "CIS 12.1 | NIST PR.IR-01", text: "Are perimeter firewalls deployed and configured to block all unnecessary inbound network traffic?", remediation: "Apply a default-deny inbound firewall policy, close unused open ports, and review firewall rules every quarter with business justification." },
+      { id: 17, domain: "4. Network Security", framework: "CIS 12.2 | ISO 27001 A.8.22", text: "Is the internal corporate network segmented from guest Wi-Fi and untrusted network zones?", remediation: "Create separate VLANs for corporate devices, guest Wi-Fi, servers, and IoT gear, using firewall ACLs to block lateral traffic from guest/IoT zones." },
+      { id: 18, domain: "4. Network Security", framework: "CIS 12.6 | ISO 27001 A.8.20", text: "Do all office wireless networks use strong encryption (WPA2-Enterprise or WPA3)?", remediation: "Upgrade wireless access points to WPA3 or WPA2-Enterprise (AES with RADIUS authentication) and disable legacy WEP/TKIP/WPS settings." },
+      { id: 19, domain: "4. Network Security", framework: "CIS 6.4 | NIST PR.AA-03", text: "Is remote access to internal systems restricted to encrypted VPN or Zero-Trust channels with MFA?", remediation: "Disable direct internet exposure of RDP/SSH ports and route all remote staff access through an encrypted VPN or Zero-Trust proxy protected by MFA." },
+      { id: 20, domain: "4. Network Security", framework: "CIS 4.8 | ISO 27001 A.8.9", text: "Are default vendor passwords changed and insecure protocols (Telnet, HTTP, SMBv1) disabled on network devices?", remediation: "Change all factory default router/switch credentials immediately, disable Telnet, HTTP management, and SMBv1, and enforce SSH/HTTPS only." },
 
       // 5. Endpoint Protection
-      {
-        id: 21,
-        domain: "5. Endpoint Protection",
-        framework: "CIS 10.1 | NIST PR.PS-05",
-        text: "Is centrally managed Antivirus or Endpoint Detection and Response (EDR) active on all endpoints?",
-        remediation: "Deploy a centrally managed AV/EDR agent across every laptop, workstation, and server, with tamper protection enabled and console alerts monitored."
-      },
-      {
-        id: 22,
-        domain: "5. Endpoint Protection",
-        framework: "CIS 10.2 | ISO 27001 A.8.7",
-        text: "Are anti-malware signatures and behavioral detection engines updated automatically every day?",
-        remediation: "Configure automatic daily (or real-time cloud) signature updates in the AV/EDR policy and flag any endpoint that falls out of date."
-      },
-      {
-        id: 23,
-        domain: "5. Endpoint Protection",
-        framework: "CIS 4.3 | ISO 27001 A.8.1",
-        text: "Do all workstations and laptops automatically lock their screens after 5–10 minutes of inactivity?",
-        remediation: "Enforce automatic screen lock requiring password/biometric unlock after 5–10 minutes of idle time via Group Policy (GPO) or MDM."
-      },
-      {
-        id: 24,
-        domain: "5. Endpoint Protection",
-        framework: "CIS 10.3 | ISO 27001 A.8.1",
-        text: "Is autorun disabled and usage of unauthorized removable USB storage drives restricted?",
-        remediation: "Disable AutoRun/AutoPlay across all OS policies and use endpoint controls or MDM to block unauthorized USB mass storage devices."
-      },
-      {
-        id: 25,
-        domain: "5. Endpoint Protection",
-        framework: "CIS 4.4 | NIST PR.IR-01",
-        text: "Are host-based firewalls enabled on all company laptops, workstations, and servers?",
-        remediation: "Enable Windows Defender Firewall, ufw/firewalld, or macOS Firewall via central policy and restrict users from turning it off."
-      },
+      { id: 21, domain: "5. Endpoint Protection", framework: "CIS 10.1 | NIST PR.PS-05", text: "Is centrally managed Antivirus or Endpoint Detection and Response (EDR) active on all endpoints?", remediation: "Deploy a centrally managed AV/EDR agent across every laptop, workstation, and server, with tamper protection enabled and console alerts monitored." },
+      { id: 22, domain: "5. Endpoint Protection", framework: "CIS 10.2 | ISO 27001 A.8.7", text: "Are anti-malware signatures and behavioral detection engines updated automatically every day?", remediation: "Configure automatic daily (or real-time cloud) signature updates in the AV/EDR policy and flag any endpoint that falls out of date." },
+      { id: 23, domain: "5. Endpoint Protection", framework: "CIS 4.3 | ISO 27001 A.8.1", text: "Do all workstations and laptops automatically lock their screens after 5–10 minutes of inactivity?", remediation: "Enforce automatic screen lock requiring password/biometric unlock after 5–10 minutes of idle time via Group Policy (GPO) or MDM." },
+      { id: 24, domain: "5. Endpoint Protection", framework: "CIS 10.3 | ISO 27001 A.8.1", text: "Is autorun disabled and usage of unauthorized removable USB storage drives restricted?", remediation: "Disable AutoRun/AutoPlay across all OS policies and use endpoint controls or MDM to block unauthorized USB mass storage devices." },
+      { id: 25, domain: "5. Endpoint Protection", framework: "CIS 4.4 | NIST PR.IR-01", text: "Are host-based firewalls enabled on all company laptops, workstations, and servers?", remediation: "Enable Windows Defender Firewall, ufw/firewalld, or macOS Firewall via central policy and restrict users from turning it off." },
 
       // 6. Data Protection
-      {
-        id: 26,
-        domain: "6. Data Protection",
-        framework: "CIS 3.1 | ISO 27001 A.5.12",
-        text: "Has the organisation identified and classified sensitive data (PII, financial, intellectual property)?",
-        remediation: "Map where PII, financial records, and IP live and apply standard classification labels (Public, Internal, Confidential, Restricted)."
-      },
-      {
-        id: 27,
-        domain: "6. Data Protection",
-        framework: "CIS 3.6 | NIST PR.DS-01",
-        text: "Is full-disk encryption (such as BitLocker or FileVault) enabled on all company laptops?",
-        remediation: "Enable BitLocker (Windows) or FileVault (macOS) on all portable devices and securely escrow recovery keys in your MDM or IT vault."
-      },
-      {
-        id: 28,
-        domain: "6. Data Protection",
-        framework: "CIS 3.10 | NIST PR.DS-02",
-        text: "Is sensitive data encrypted in transit using TLS 1.2/1.3 (HTTPS) across external and internal channels?",
-        remediation: "Enforce HTTPS with TLS 1.2 or 1.3 on all web apps, APIs, and internal portals, and disable deprecated SSL/TLS 1.0/1.1 protocols."
-      },
-      {
-        id: 29,
-        domain: "6. Data Protection",
-        framework: "ISO 27001 A.5.14 | CIS 3.3",
-        text: "Are secure file-sharing controls enforced to prevent unauthorized public links to confidential files?",
-        remediation: "Disable 'Anyone with the link' public sharing in Google Workspace/Microsoft 365 for sensitive folders and require password or domain-restricted sharing."
-      },
-      {
-        id: 30,
-        domain: "6. Data Protection",
-        framework: "CIS 3.4 | ISO 27001 A.8.10",
-        text: "Is data retention enforced so sensitive records are deleted once no longer legally or operationally needed?",
-        remediation: "Define a data retention schedule by record type and configure automated archiving or secure deletion workflows once retention periods expire."
-      },
+      { id: 26, domain: "6. Data Protection", framework: "CIS 3.1 | ISO 27001 A.5.12", text: "Has the organisation identified and classified sensitive data (PII, financial, intellectual property)?", remediation: "Map where PII, financial records, and IP live and apply standard classification labels (Public, Internal, Confidential, Restricted)." },
+      { id: 27, domain: "6. Data Protection", framework: "CIS 3.6 | NIST PR.DS-01", text: "Is full-disk encryption (such as BitLocker or FileVault) enabled on all company laptops?", remediation: "Enable BitLocker (Windows) or FileVault (macOS) on all portable devices and securely escrow recovery keys in your MDM or IT vault." },
+      { id: 28, domain: "6. Data Protection", framework: "CIS 3.10 | NIST PR.DS-02", text: "Is sensitive data encrypted in transit using TLS 1.2/1.3 (HTTPS) across external and internal channels?", remediation: "Enforce HTTPS with TLS 1.2 or 1.3 on all web apps, APIs, and internal portals, and disable deprecated SSL/TLS 1.0/1.1 protocols." },
+      { id: 29, domain: "6. Data Protection", framework: "ISO 27001 A.5.14 | CIS 3.3", text: "Are secure file-sharing controls enforced to prevent unauthorized public links to confidential files?", remediation: "Disable 'Anyone with the link' public sharing in Google Workspace/Microsoft 365 for sensitive folders and require password or domain-restricted sharing." },
+      { id: 30, domain: "6. Data Protection", framework: "CIS 3.4 | ISO 27001 A.8.10", text: "Is data retention enforced so sensitive records are deleted once no longer legally or operationally needed?", remediation: "Define a data retention schedule by record type and configure automated archiving or secure deletion workflows once retention periods expire." },
 
       // 7. Vulnerability & Patch Management
-      {
-        id: 31,
-        domain: "7. Vulnerability & Patch Management",
-        framework: "CIS 7.3 | NIST PR.PS-02",
-        text: "Are automated operating system updates enabled across all workstations and servers?",
-        remediation: "Enable automated OS patch deployment (e.g., WSUS, Intune, or unattended-upgrades) with compliance reporting to catch missed machines."
-      },
-      {
-        id: 32,
-        domain: "7. Vulnerability & Patch Management",
-        framework: "CIS 7.4 | ISO 27001 A.8.8",
-        text: "Are third-party applications and web browsers patched automatically or on a scheduled monthly cycle?",
-        remediation: "Turn on automatic updates for browsers and productivity apps and schedule monthly patch cycles for servers and third-party libraries."
-      },
-      {
-        id: 33,
-        domain: "7. Vulnerability & Patch Management",
-        framework: "CIS 7.1 | NIST ID.RA-01",
-        text: "Are critical and high-severity security patches applied within 7 to 14 days of release?",
-        remediation: "Establish a formal patch SLA (e.g., Critical within 48–72 hours, High within 7–14 days) and monitor actively exploited CVEs."
-      },
-      {
-        id: 34,
-        domain: "7. Vulnerability & Patch Management",
-        framework: "CIS 7.5 | ISO 27001 A.8.8",
-        text: "Are periodic vulnerability scans performed on internal and external systems to detect weaknesses?",
-        remediation: "Run authenticated internal and external vulnerability scans (e.g., OpenVAS/Nessus) at least monthly or quarterly and track findings to closure."
-      },
-      {
-        id: 35,
-        domain: "7. Vulnerability & Patch Management",
-        framework: "CIS 2.2 | NIST PR.PS-02",
-        text: "Is end-of-life or vendor-unsupported software removed or isolated from the production network?",
-        remediation: "Audit OS and app lifecycles quarterly; upgrade unsupported software immediately, or isolate legacy systems on a restricted VLAN with compensating controls."
-      },
+      { id: 31, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.3 | NIST PR.PS-02", text: "Are automated operating system updates enabled across all workstations and servers?", remediation: "Enable automated OS patch deployment (e.g., WSUS, Intune, or unattended-upgrades) with compliance reporting to catch missed machines." },
+      { id: 32, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.4 | ISO 27001 A.8.8", text: "Are third-party applications and web browsers patched automatically or on a scheduled monthly cycle?", remediation: "Turn on automatic updates for browsers and productivity apps and schedule monthly patch cycles for servers and third-party libraries." },
+      { id: 33, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.1 | NIST ID.RA-01", text: "Are critical and high-severity security patches applied within 7 to 14 days of release?", remediation: "Establish a formal patch SLA (e.g., Critical within 48–72 hours, High within 7–14 days) and monitor actively exploited CVEs." },
+      { id: 34, domain: "7. Vulnerability & Patch Management", framework: "CIS 7.5 | ISO 27001 A.8.8", text: "Are periodic vulnerability scans performed on internal and external systems to detect weaknesses?", remediation: "Run authenticated internal and external vulnerability scans (e.g., OpenVAS/Nessus) at least monthly or quarterly and track findings to closure." },
+      { id: 35, domain: "7. Vulnerability & Patch Management", framework: "CIS 2.2 | NIST PR.PS-02", text: "Is end-of-life or vendor-unsupported software removed or isolated from the production network?", remediation: "Audit OS and app lifecycles quarterly; upgrade unsupported software immediately, or isolate legacy systems on a restricted VLAN with compensating controls." },
 
       // 8. Logging & Monitoring
-      {
-        id: 36,
-        domain: "8. Logging & Monitoring",
-        framework: "CIS 8.2 | NIST DE.CM-01",
-        text: "Are authentication, firewall, and critical system security logs enabled across all key assets?",
-        remediation: "Enable audit logging for logins, failed attempts, privilege changes, and firewall drops across all servers, endpoints, and network gear."
-      },
-      {
-        id: 37,
-        domain: "8. Logging & Monitoring",
-        framework: "CIS 8.4 | ISO 27001 A.8.17",
-        text: "Are system clocks synchronized across all servers and network devices using Network Time Protocol (NTP)?",
-        remediation: "Configure every server, firewall, and workstation to sync with a reliable internal or authenticated external NTP server so log timestamps align accurately."
-      },
-      {
-        id: 38,
-        domain: "8. Logging & Monitoring",
-        framework: "CIS 8.9 | ISO 27001 A.8.15",
-        text: "Are security logs collected centrally and retained for at least 90 days for investigation?",
-        remediation: "Forward logs from critical systems to a central SIEM or log server (such as Wazuh or Splunk) and set retention to at least 90 days online."
-      },
-      {
-        id: 39,
-        domain: "8. Logging & Monitoring",
-        framework: "CIS 8.11 | NIST DE.AE-02",
-        text: "Does IT or security personnel review security logs and alerts regularly for suspicious activity?",
-        remediation: "Set up automated alerts for brute-force attempts, new admin accounts, and malware detections, and assign daily/weekly triage reviews."
-      },
-      {
-        id: 40,
-        domain: "8. Logging & Monitoring",
-        framework: "CIS 8.5 | ISO 27001 A.8.15",
-        text: "Are log files protected against unauthorized modification or deletion by regular users?",
-        remediation: "Restrict log directory permissions to read-only for standard users and stream copies to an append-only central log repository."
-      },
+      { id: 36, domain: "8. Logging & Monitoring", framework: "CIS 8.2 | NIST DE.CM-01", text: "Are authentication, firewall, and critical system security logs enabled across all key assets?", remediation: "Enable audit logging for logins, failed attempts, privilege changes, and firewall drops across all servers, endpoints, and network gear." },
+      { id: 37, domain: "8. Logging & Monitoring", framework: "CIS 8.4 | ISO 27001 A.8.17", text: "Are system clocks synchronized across all servers and network devices using Network Time Protocol (NTP)?", remediation: "Configure every server, firewall, and workstation to sync with a reliable internal or authenticated external NTP server so log timestamps align accurately." },
+      { id: 38, domain: "8. Logging & Monitoring", framework: "CIS 8.9 | ISO 27001 A.8.15", text: "Are security logs collected centrally and retained for at least 90 days for investigation?", remediation: "Forward logs from critical systems to a central SIEM or log server (such as Wazuh or Splunk) and set retention to at least 90 days online." },
+      { id: 39, domain: "8. Logging & Monitoring", framework: "CIS 8.11 | NIST DE.AE-02", text: "Does IT or security personnel review security logs and alerts regularly for suspicious activity?", remediation: "Set up automated alerts for brute-force attempts, new admin accounts, and malware detections, and assign daily/weekly triage reviews." },
+      { id: 40, domain: "8. Logging & Monitoring", framework: "CIS 8.5 | ISO 27001 A.8.15", text: "Are log files protected against unauthorized modification or deletion by regular users?", remediation: "Restrict log directory permissions to read-only for standard users and stream copies to an append-only central log repository." },
 
       // 9. Backup & Disaster Recovery
-      {
-        id: 41,
-        domain: "9. Backup & Disaster Recovery",
-        framework: "CIS 11.2 | NIST PR.DS-11",
-        text: "Are automated backups configured to run daily for all critical business data and servers?",
-        remediation: "Schedule automated daily incremental (and weekly full) backups for critical databases, file shares, and configs with failure notifications."
-      },
-      {
-        id: 42,
-        domain: "9. Backup & Disaster Recovery",
-        framework: "CIS 11.4 | ISO 27001 A.8.13",
-        text: "Is at least one backup copy stored offline, immutable, or physically isolated to protect against ransomware?",
-        remediation: "Adopt the 3-2-1 backup rule and keep at least one offline, air-gapped, or immutable (write-once/object-locked) cloud copy."
-      },
-      {
-        id: 43,
-        domain: "9. Backup & Disaster Recovery",
-        framework: "CIS 11.3 | NIST PR.DS-11",
-        text: "Are backup files encrypted both during transfer and at rest in storage?",
-        remediation: "Enable TLS for backup transfers and AES-256 encryption at rest, storing encryption keys separately from the backup destination."
-      },
-      {
-        id: 44,
-        domain: "9. Backup & Disaster Recovery",
-        framework: "CIS 11.5 | ISO 27001 A.8.13",
-        text: "Are backup restoration tests performed at least quarterly to verify data integrity?",
-        remediation: "Perform quarterly test restores into an isolated environment to confirm files are uncorrupted and record restore times against targets."
-      },
-      {
-        id: 45,
-        domain: "9. Backup & Disaster Recovery",
-        framework: "ISO 27001 A.5.30 | NIST RC.RP-01",
-        text: "Does the organisation maintain a documented Disaster Recovery / Business Continuity Plan with defined RTO/RPO?",
-        remediation: "Document a DR/BCP plan defining Recovery Time Objectives (RTO) and Recovery Point Objectives (RPO) per critical service, plus step-by-step failover instructions."
-      },
+      { id: 41, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.2 | NIST PR.DS-11", text: "Are automated backups configured to run daily for all critical business data and servers?", remediation: "Schedule automated daily incremental (and weekly full) backups for critical databases, file shares, and configs with failure notifications." },
+      { id: 42, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.4 | ISO 27001 A.8.13", text: "Is at least one backup copy stored offline, immutable, or physically isolated to protect against ransomware?", remediation: "Adopt the 3-2-1 backup rule and keep at least one offline, air-gapped, or immutable (write-once/object-locked) cloud copy." },
+      { id: 43, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.3 | NIST PR.DS-11", text: "Are backup files encrypted both during transfer and at rest in storage?", remediation: "Enable TLS for backup transfers and AES-256 encryption at rest, storing encryption keys separately from the backup destination." },
+      { id: 44, domain: "9. Backup & Disaster Recovery", framework: "CIS 11.5 | ISO 27001 A.8.13", text: "Are backup restoration tests performed at least quarterly to verify data integrity?", remediation: "Perform quarterly test restores into an isolated environment to confirm files are uncorrupted and record restore times against targets." },
+      { id: 45, domain: "9. Backup & Disaster Recovery", framework: "ISO 27001 A.5.30 | NIST RC.RP-01", text: "Does the organisation maintain a documented Disaster Recovery / Business Continuity Plan with defined RTO/RPO?", remediation: "Document a DR/BCP plan defining Recovery Time Objectives (RTO) and Recovery Point Objectives (RPO) per critical service, plus step-by-step failover instructions." },
 
       // 10. Incident Response
-      {
-        id: 46,
-        domain: "10. Incident Response",
-        framework: "CIS 17.1 | NIST RS.MA-01",
-        text: "Does the organisation have a written Incident Response Plan defining steps for containment and recovery?",
-        remediation: "Write a clear Incident Response Plan covering preparation, detection, containment, eradication, recovery, and roles, and keep an offline printed copy."
-      },
-      {
-        id: 47,
-        domain: "10. Incident Response",
-        framework: "CIS 17.2 | ISO 27001 A.5.24",
-        text: "Is an up-to-date emergency contact list maintained for internal responders, legal, and external authorities?",
-        remediation: "Maintain a current contact sheet (internal IT/management, legal, cyber insurance, and CERT-In/local authorities) accessible outside compromised systems."
-      },
-      {
-        id: 48,
-        domain: "10. Incident Response",
-        framework: "CIS 17.3 | ISO 27001 A.6.8",
-        text: "Do employees have a clear, simple channel to immediately report suspicious emails or security incidents?",
-        remediation: "Publish a dedicated reporting email (e.g., security@company.com) or phishing-report button and remind staff to report suspicious events without fear of blame."
-      },
-      {
-        id: 49,
-        domain: "10. Incident Response",
-        framework: "CIS 17.7 | NIST RS.MA-05",
-        text: "Are tabletop exercises or incident simulations conducted at least annually to test team readiness?",
-        remediation: "Run an annual 1–2 hour tabletop simulation (such as ransomware or business email compromise) to walk through decisions and identify response bottlenecks."
-      },
-      {
-        id: 50,
-        domain: "10. Incident Response",
-        framework: "CIS 17.8 | NIST RC.IM-01",
-        text: "Are post-incident reviews conducted after security events to update controls and prevent recurrence?",
-        remediation: "Hold a blameless post-incident review after every significant event, document root cause and lessons learned, and assign action items to harden controls."
-      }
+      { id: 46, domain: "10. Incident Response", framework: "CIS 17.1 | NIST RS.MA-01", text: "Does the organisation have a written Incident Response Plan defining steps for containment and recovery?", remediation: "Write a clear Incident Response Plan covering preparation, detection, containment, eradication, recovery, and roles, and keep an offline printed copy." },
+      { id: 47, domain: "10. Incident Response", framework: "CIS 17.2 | ISO 27001 A.5.24", text: "Is an up-to-date emergency contact list maintained for internal responders, legal, and external authorities?", remediation: "Maintain a current contact sheet (internal IT/management, legal, cyber insurance, and CERT-In/local authorities) accessible outside compromised systems." },
+      { id: 48, domain: "10. Incident Response", framework: "CIS 17.3 | ISO 27001 A.6.8", text: "Do employees have a clear, simple channel to immediately report suspicious emails or security incidents?", remediation: "Publish a dedicated reporting email (e.g., security@company.com) or phishing-report button and remind staff to report suspicious events without fear of blame." },
+      { id: 49, domain: "10. Incident Response", framework: "CIS 17.7 | NIST RS.MA-05", text: "Are tabletop exercises or incident simulations conducted at least annually to test team readiness?", remediation: "Run an annual 1–2 hour tabletop simulation (such as ransomware or business email compromise) to walk through decisions and identify response bottlenecks." },
+      { id: 50, domain: "10. Incident Response", framework: "CIS 17.8 | NIST RC.IM-01", text: "Are post-incident reviews conducted after security events to update controls and prevent recurrence?", remediation: "Hold a blameless post-incident review after every significant event, document root cause and lessons learned, and assign action items to harden controls." }
     ];
 
-    const userAnswers = {};
+    // Load saved answers from localStorage
+    let userAnswers = {};
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) userAnswers = JSON.parse(saved) || {};
+    } catch (e) {
+      userAnswers = {};
+    }
+
     const domainSelect = document.getElementById("domainFilter");
     const uniqueDomains = [...new Set(questions.map(q => q.domain))];
 
@@ -910,6 +685,14 @@
       opt.textContent = domain;
       domainSelect.appendChild(opt);
     });
+
+    function showSaveStatus(message) {
+      const el = document.getElementById("saveStatus");
+      el.textContent = message;
+      setTimeout(() => {
+        if (el.textContent === message) el.textContent = "";
+      }, 2000);
+    }
 
     function getRiskMeta(pct) {
       if (pct >= 80) return { label: "Low Risk", textClass: "risk-low", pillClass: "pill-low", barColor: "#15803d" };
@@ -961,6 +744,12 @@
 
     function recordAnswer(id, value) {
       userAnswers[id] = value;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userAnswers));
+        showSaveStatus("✓ Progress saved");
+      } catch (e) {
+        // Ignore storage quota issues
+      }
       updateProgress();
     }
 
@@ -1038,6 +827,9 @@
       const compliancePct = totalPoints;
       const riskPct = 100 - compliancePct;
       const overallMeta = getRiskMeta(compliancePct);
+
+      document.getElementById("reportTimestamp").textContent =
+        `Report generated on: ${new Date().toLocaleString("en-IN", { dateStyle: "long", timeStyle: "short" })} | Controls answered: ${answeredCount} / ${questions.length}`;
 
       document.getElementById("resPoints").textContent = `${totalPoints} / 100`;
       document.getElementById("resCompliance").textContent = `${compliancePct}%`;
@@ -1189,12 +981,22 @@
       });
     }
 
+    function printReport() {
+      window.print();
+    }
+
     function resetAssessment() {
-      for (const key in userAnswers) delete userAnswers[key];
+      userAnswers = {};
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {
+        // Ignore
+      }
       domainSelect.value = "ALL";
       document.getElementById("results").style.display = "none";
       updateProgress();
       renderQuestions();
+      showSaveStatus("Progress cleared");
     }
 
     renderQuestions();
